@@ -1,24 +1,41 @@
-use std::{
-    alloc::{self as std_alloc, Layout},
-    slice, str,
+#![no_std]
+extern crate alloc;
+
+use alloc::{
+    alloc::{self as core_alloc, Layout},
+    borrow::ToOwned as _,
+    slice,
+    string::String,
+    vec,
+    vec::Vec,
 };
 
-use base64::prelude::{Engine as _, BASE64_STANDARD_NO_PAD, BASE64_URL_SAFE_NO_PAD};
+use base64::prelude::{BASE64_STANDARD_NO_PAD, BASE64_URL_SAFE_NO_PAD, Engine as _};
 use serde::{Deserialize, Serialize};
 
-#[no_mangle]
-pub unsafe extern "C" fn alloc(len: usize) -> *mut u8 {
-    std_alloc::alloc(Layout::array::<u8>(len).expect("Layout error"))
+#[cfg(all(not(target_feature = "atomics"), target_family = "wasm"))]
+#[global_allocator]
+static TALC: talc::wasm::WasmDynamicTalc = talc::wasm::new_wasm_dynamic_allocator();
+
+#[cfg(target_family = "wasm")]
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    core::arch::wasm32::unreachable()
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
-    std_alloc::dealloc(ptr, Layout::array::<u8>(len).expect("Layout error"));
+#[unsafe(no_mangle)]
+pub extern "C" fn alloc(len: usize) -> *mut u8 {
+    unsafe { core_alloc::alloc(Layout::array::<u8>(len).expect("Layout error")) }
 }
 
-#[no_mangle]
-pub unsafe extern "C" fn normalize_texture(ptr: *mut u8, len: usize) -> usize {
-    let buffer = slice::from_raw_parts_mut(ptr, len);
+#[unsafe(no_mangle)]
+pub extern "C" fn dealloc(ptr: *mut u8, len: usize) {
+    unsafe { core_alloc::dealloc(ptr, Layout::array::<u8>(len).expect("Layout error")) }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn normalize_texture(ptr: *mut u8, len: usize) -> usize {
+    let buffer = unsafe { slice::from_raw_parts_mut(ptr, len) };
     let output = strip(&buffer);
     buffer[..output.len()].copy_from_slice(&output);
     output.len()
@@ -41,7 +58,7 @@ fn re_encode(input: &[u8]) -> Result<Vec<u8>, ReEncodeError> {
     let _ = BASE64_URL_SAFE_NO_PAD
         .encode_slice(json, &mut encoded)
         .map_err(|_| ReEncodeError::Base64)?;
-    Ok(encoded)
+    Result::Ok(encoded)
 }
 
 enum ReEncodeError {

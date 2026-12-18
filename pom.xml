@@ -100,7 +100,7 @@
                 <directory>src/main/resources</directory>
             </resource>
             <resource>
-                <directory>target/wasm32-unknown-unknown/release</directory>
+                <directory>target/wasm32v1-none/release</directory>
                 <includes>
                     <include>*.wasm</include>
                 </includes>

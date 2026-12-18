@@ -13,7 +13,7 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - name: Set up Rust toolchain
-      run: rustup target add wasm32-unknown-unknown
+      run: rustup target add wasm32v1-none
     - name: Build with Cargo
       run: cargo build --workspace --release --verbose
     - name: Set up JDK
