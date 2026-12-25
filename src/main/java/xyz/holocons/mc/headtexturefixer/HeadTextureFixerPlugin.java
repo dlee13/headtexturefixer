@@ -8,17 +8,18 @@ import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import com.destroystokyo.paper.profile.ProfileProperty;
-import com.dylibso.chicory.experimental.aot.AotMachine;
-import com.dylibso.chicory.runtime.ExportFunction;
-import com.dylibso.chicory.runtime.Instance;
-import com.dylibso.chicory.runtime.Memory;
-import com.dylibso.chicory.wasm.Parser;
 import com.mojang.brigadier.Command;
 
 import io.papermc.paper.command.brigadier.Commands;
 import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.kyori.adventure.text.Component;
+import run.endive.compiler.MachineFactoryCompiler;
+import run.endive.runtime.ByteArrayMemory;
+import run.endive.runtime.ExportFunction;
+import run.endive.runtime.Instance;
+import run.endive.runtime.Memory;
+import run.endive.wasm.Parser;
 
 public final class HeadTextureFixerPlugin extends JavaPlugin {
 
@@ -94,7 +95,8 @@ public final class HeadTextureFixerPlugin extends JavaPlugin {
         public Module(final HeadTextureFixerPlugin plugin) throws Exception {
             final var stream = plugin.getResource(MODULE_NAME);
             final var module = Parser.parse(stream);
-            final var instance = Instance.builder(module).withMachineFactory(AotMachine::new).build();
+            final var compiledModule = MachineFactoryCompiler.builder(module).compileModule();
+            final var instance = Instance.builder(compiledModule).withMemoryFactory(ByteArrayMemory::new).build();
             this.alloc = instance.export("alloc");
             this.dealloc = instance.export("dealloc");
             this.normalizeTexture = instance.export("normalize_texture");
